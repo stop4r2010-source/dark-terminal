@@ -1,1 +1,206 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dark Terminal</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#00ff88}
+body{
+ margin:0;background:#050807;color:var(--accent);
+ font-family:monospace;min-height:100vh;
+}
+canvas{position:fixed;inset:0;z-index:-1;opacity:.25}
+header{
+ padding:20px;text-align:center;
+ border-bottom:1px solid var(--accent);
+ background:#080e0b;
+}
+h1{letter-spacing:4px;text-shadow:0 0 15px var(--accent)}
+main{max-width:850px;margin:auto;padding:18px}
+.panel{
+ background:rgba(8,15,12,.95);
+ border:1px solid var(--accent);
+ border-radius:12px;padding:18px;margin:15px 0;
+ box-shadow:0 0 12px #00ff8820;
+}
+button{
+ background:#101b15;color:var(--accent);
+ border:1px solid var(--accent);border-radius:8px;
+ padding:13px;cursor:pointer;font:inherit;
+}
+button:hover{background:var(--accent);color:#000}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#terminal{
+ height:160px;overflow:auto;white-space:pre-wrap;
+ font-size:13px;line-height:1.7;
+}
+.hidden{display:none}
+small{color:#aaa}
+footer{text-align:center;padding:20px;color:#888}
+</style>
+</head>
+<body>
+<canvas id="matrix"></canvas>
+
+<header>
+<h1>DARK TERMINAL</h1>
+<small>V1.0 • Simulation System</small>
+</header>
+
+<main>
+<div class="panel">
+<h2>◉ SYSTEM ONLINE</h2>
+<p>Welcome to the terminal dashboard.</p>
+<p>Status: <span id="status">READY</span></p>
+</div>
+
+<nav>
+<button onclick="show('home')">⌂ Home</button>
+<button onclick="show('sim')">🎮 Lobby</button>
+<button onclick="show('history')">📜 History</button>
+<button onclick="show('settings')">⚙ Settings</button>
+</nav>
+
+<section id="home" class="panel">
+<h2>Dashboard</h2>
+<p>Active session: <span id="active">None</span></p>
+<p>Total sessions: <span id="count">0</span></p>
+</section>
+
+<section id="sim" class="panel hidden">
+<h2>Lobby Simulator</h2>
+<p>Start a fictional 60-second session.</p>
+<button onclick="startSession()">▶ Start Session</button>
+<button onclick="stopSession()">■ Stop</button>
+<p id="timer">01:00</p>
+</section>
+
+<section id="history" class="panel hidden">
+<h2>Session History</h2>
+<div id="historyList"></div>
+</section>
+
+<section id="settings" class="panel hidden">
+<h2>Theme Settings</h2>
+<button onclick="theme('#00ff88')">Green</button>
+<button onclick="theme('#00cfff')">Blue</button>
+<button onclick="theme('#bb66ff')">Purple</button>
+<button onclick="toggleMatrix()">Toggle Matrix</button>
+</section>
+
+<div class="panel">
+<h2>Terminal Logs</h2>
+<div id="terminal"></div>
+</div>
+</main>
+
+<footer>Fictional simulator • No real game access</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let sessions=JSON.parse(localStorage.getItem("sessions")||"[]");
+let interval=null;
+let remaining=60;
+
+function log(message){
+ $("terminal").textContent+="> "+message+"\n";
+ $("terminal").scrollTop=$("terminal").scrollHeight;
+}
+
+function show(id){
+ ["home","sim","history","settings"].forEach(x=>{
+ $(x).classList.toggle("hidden",x!==id);
+ });
+}
+
+function update(){
+ $("count").textContent=sessions.length;
+ $("historyList").textContent=
+ sessions.length?sessions.join("\n"):"No sessions yet.";
+ $("historyList").style.whiteSpace="pre-wrap";
+}
+
+function startSession(){
+ if(interval)return;
+ remaining=60;
+ $("status").textContent="ACTIVE";
+ $("active").textContent="Running";
+ log("Simulation started.");
+ renderTime();
+ interval=setInterval(()=>{
+ remaining--;
+ renderTime();
+ if(remaining<=0)finish("Completed");
+ },1000);
+}
+
+function renderTime(){
+ $("timer").textContent=
+ String(Math.floor(remaining/60)).padStart(2,"0")
+ +":"+String(remaining%60).padStart(2,"0");
+}
+
+function finish(result){
+ clearInterval(interval);
+ interval=null;
+ sessions.unshift(new Date().toLocaleString()+" — "+result);
+ localStorage.setItem("sessions",JSON.stringify(sessions));
+ $("status").textContent="READY";
+ $("active").textContent="None";
+ log("Session "+result.toLowerCase()+".");
+ update();
+}
+
+function stopSession(){
+ if(interval)finish("Stopped");
+}
+
+function theme(color){
+ document.documentElement.style.setProperty("--accent",color);
+ localStorage.setItem("theme",color);
+}
+
+const canvas=$("matrix");
+const ctx=canvas.getContext("2d");
+let drops=[];
+let matrixOn=true;
+
+function resize(){
+ canvas.width=innerWidth;
+ canvas.height=innerHeight;
+ drops=Array(Math.ceil(innerWidth/18)).fill(1);
+}
+window.addEventListener("resize",resize);
+resize();
+
+function toggleMatrix(){
+ matrixOn=!matrixOn;
+ canvas.style.display=matrixOn?"block":"none";
+}
+
+setInterval(()=>{
+ if(!matrixOn)return;
+ ctx.fillStyle="rgba(0,0,0,0.08)";
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle=getComputedStyle(document.documentElement)
+ .getPropertyValue("--accent");
+ ctx.font="16px monospace";
+ drops.forEach((y,i)=>{
+ const chars="01ABCDEF";
+ ctx.fillText(chars[Math.floor(Math.random()*chars.length)],i*18,y*18);
+ if(y*18>canvas.height&&Math.random()>.975)drops[i]=0;
+ drops[i]++;
+ });
+},60);
+
+theme(localStorage.getItem("theme")||"#00ff88");
+update();
+log("Dark Terminal initialized.");
+log("Dashboard ready.");
+</script>
+</body>
+</html>
+
