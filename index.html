@@ -3,208 +3,338 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dark Terminal V2</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DARK TERMINAL | V3.1</title>
+
 <style>
 *{box-sizing:border-box}
-:root{--accent:#00ff88}
-body{margin:0;background:#050807;color:var(--accent);font-family:monospace;min-height:100vh}
-canvas{position:fixed;inset:0;z-index:-1;opacity:.18;pointer-events:none}
-header{text-align:center;padding:24px 12px;border-bottom:1px solid var(--accent);background:#080e0b}
-h1{font-size:27px;letter-spacing:3px;text-shadow:0 0 15px var(--accent);margin:8px 0}
-h2{font-size:19px}
-main{max-width:800px;margin:auto;padding:14px}
-.panel{background:#0a100e;border:1px solid var(--accent);border-radius:12px;padding:18px;margin:14px 0}
-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-button,input,select{font:inherit;border:1px solid var(--accent);border-radius:8px;padding:12px;background:#101b15;color:var(--accent)}
-button{cursor:pointer}
-button:hover,button:active{background:var(--accent);color:#000}
-input,select{width:100%;margin:8px 0 14px}
-label{display:block}
+body{
+ margin:0;background:#050505;color:#00ff41;
+ font-family:monospace;min-height:100vh
+}
+canvas{
+ position:fixed;inset:0;z-index:-1;
+ opacity:.25;pointer-events:none
+}
+header{
+ text-align:center;padding:25px 10px;
+ border-bottom:2px solid #ff2020
+}
+h1{
+ font-size:30px;letter-spacing:3px;
+ color:#ff2020;text-shadow:0 0 15px #ff0000
+}
+main{max-width:750px;margin:auto;padding:15px}
+.panel{
+ background:#080c08;
+ border:1px solid #00ff41;
+ border-radius:12px;padding:20px;margin:15px 0;
+ box-shadow:0 0 15px #00ff4122
+}
+h2{color:#ff3030}
+input,button{
+ font:inherit;padding:13px;border-radius:8px;
+ border:1px solid #00ff41;
+ background:#101510;color:#00ff41
+}
+input{width:100%;margin:12px 0}
+button{
+ cursor:pointer;background:#260909;
+ color:#ff4040;border:1px solid #ff2020;
+ margin:5px 0
+}
+button:hover{
+ background:#ff2020;color:#000
+}
+button:disabled{opacity:.45}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{flex:1}
 .hidden{display:none}
-small,footer{color:#aaa}
+#timer{
+ font-size:38px;text-align:center;
+ color:#00ff41;text-shadow:0 0 15px #00ff41
+}
+.track{
+ height:9px;background:#250808;
+ border-radius:10px;overflow:hidden
+}
+#bar{
+ height:100%;width:0;
+ background:linear-gradient(90deg,#ff0000,#00ff41)
+}
+#logs,#historyList,#result{
+ white-space:pre-wrap;overflow-wrap:anywhere;
+ line-height:1.7
+}
+small,footer{color:#999}
 footer{text-align:center;padding:20px}
-#timer{font-size:36px;text-align:center}
-#bar{height:8px;background:#1b3025;border-radius:8px;overflow:hidden}
-#progress{height:100%;width:0;background:var(--accent);transition:width .3s}
-#logs,#historyList{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.7}
-#logs{max-height:160px;overflow:auto}
-.actions{display:flex;gap:8px;flex-wrap:wrap}
 </style>
 </head>
+
 <body>
 <canvas id="matrix"></canvas>
+
 <header>
 <h1>DARK TERMINAL</h1>
-<small>V2.0 • Fictional Lobby Simulator</small>
+<small>V3.1 | SYSTEM ONLINE</small>
 </header>
+
 <main>
 <nav>
-<button onclick="show('home')">⌂ Dashboard</button>
-<button onclick="show('lobby')">🎮 Lobby</button>
-<button onclick="show('history')">📜 History</button>
-<button onclick="show('settings')">⚙ Settings</button>
+<button onclick="show('home')">DASHBOARD</button>
+<button onclick="show('lobby')">LOBBY</button>
+<button onclick="show('history')">HISTORY</button>
+<button onclick="show('settings')">SETTINGS</button>
 </nav>
 
 <section id="home" class="panel">
-<h2>◉ System Dashboard</h2>
-<p>Status: <span id="status">READY</span></p>
-<p>Active player: <span id="player">None</span></p>
-<p>Total sessions: <span id="count">0</span></p>
-<button onclick="show('lobby')">Start a simulation</button>
+<h2>◉ SYSTEM DASHBOARD</h2>
+<p>System status: <span id="status">READY</span></p>
+<p>Player UID: <span id="player">None</span></p>
+<p>Completed sessions: <span id="count">0</span></p>
+<button onclick="show('lobby')">OPEN LOBBY</button>
 </section>
 
 <section id="lobby" class="panel hidden">
-<h2>🎮 Lobby Simulator</h2>
-<form id="sessionForm">
-<label for="uid">Demo player UID</label>
-<input id="uid" inputmode="numeric" pattern="[0-9]{4,15}"
-placeholder="Enter a fictional numeric ID" required>
-<label for="nickname">Player nickname</label>
-<input id="nickname" maxlength="24" placeholder="Demo nickname">
-<label for="duration">Session duration</label>
-<select id="duration">
-<option value="60">1 minute</option>
-<option value="180">3 minutes</option>
-<option value="300">5 minutes</option>
-</select>
-<button type="submit">▶ Start session</button>
+<h2>LOBBY CONTROL</h2>
+
+<form id="form">
+<label>PLAYER UID</label>
+<input id="uid" type="text" maxlength="15"
+placeholder="Enter player UID" required>
+
+<button type="submit" id="start">START SESSION</button>
 </form>
-<div id="timer">01:00</div>
-<div id="bar"><div id="progress"></div></div>
-<p id="sessionStatus">Waiting for session.</p>
-<button onclick="stopSession()">■ Stop session</button>
+
+<div id="timer">24:00:00</div>
+<div class="track"><div id="bar"></div></div>
+
+<p id="message">Waiting for a session.</p>
+
+<button onclick="cancelSession()" id="cancel">
+CANCEL SESSION
+</button>
+
+<div id="result"></div>
 </section>
 
 <section id="history" class="panel hidden">
-<h2>📜 Session History</h2>
+<h2>SESSION HISTORY</h2>
 <div id="historyList"></div>
-<button onclick="clearHistory()">Clear history</button>
+<button onclick="clearHistory()">CLEAR HISTORY</button>
 </section>
 
 <section id="settings" class="panel hidden">
-<h2>⚙ Theme Settings</h2>
-<div class="actions">
-<button onclick="theme('#00ff88')">Green</button>
-<button onclick="theme('#00cfff')">Blue</button>
-<button onclick="theme('#bb66ff')">Purple</button>
-<button onclick="theme('#ff4466')">Red</button>
-<button onclick="toggleMatrix()">Toggle Matrix</button>
-</div>
+<h2>SYSTEM SETTINGS</h2>
+<button onclick="toggleMatrix()">TOGGLE MATRIX</button>
+<button onclick="clearLogs()">CLEAR TERMINAL</button>
 </section>
 
 <section class="panel">
-<h2>💻 Terminal Logs</h2>
+<h2>TERMINAL LOGS</h2>
 <div id="logs"></div>
 </section>
 </main>
-<footer>Fictional simulation • No real game access</footer>
+
+<footer>
+Fictional simulation • No real game account access
+</footer>
 
 <script>
 const $=id=>document.getElementById(id);
-let sessions=[];
-try{
- const saved=JSON.parse(localStorage.getItem("dt_sessions")||"[]");
- if(Array.isArray(saved))sessions=saved;
-}catch(e){}
-let interval=null, end=0, current=null, total=60;
+const DURATION=24*60*60*1000;
+
+let session=null;
+let history=[];
 let matrixOn=true;
 
-function save(){
- try{localStorage.setItem("dt_sessions",JSON.stringify(sessions));}catch(e){}
+try{
+ session=JSON.parse(localStorage.getItem("dt_session"));
+ history=JSON.parse(localStorage.getItem("dt_history")||"[]");
+ if(!Array.isArray(history))history=[];
+}catch(e){
+ session=null;
+ history=[];
 }
-function log(msg){
- $("logs").textContent+="> "+msg+"\n";
+
+function save(){
+ try{
+ localStorage.setItem("dt_session",JSON.stringify(session));
+ localStorage.setItem("dt_history",JSON.stringify(history));
+ }catch(e){log("Storage unavailable.");}
+}
+
+function log(message){
+ $("logs").textContent+="> "+message+"\n";
  $("logs").scrollTop=$("logs").scrollHeight;
 }
+
 function show(id){
- ["home","lobby","history","settings"].forEach(x=>
- $(x).classList.toggle("hidden",x!==id));
+ ["home","lobby","history","settings"].forEach(x=>{
+ $(x).classList.toggle("hidden",x!==id);
+ });
 }
-function update(){
- $("count").textContent=sessions.length;
- $("historyList").textContent=sessions.length
- ?sessions.map(s=>s.date+" | UID: "+s.uid+" | "+s.result).join("\n")
- :"No sessions yet.";
+
+function updateHistory(){
+ $("count").textContent=history.length;
+ $("historyList").textContent=history.length?
+ history.map(x=>x.date+" | UID: "+x.uid+" | "+x.status).join("\n"):
+ "No session history available.";
 }
-function renderTime(seconds){
- $("timer").textContent=
- String(Math.floor(seconds/60)).padStart(2,"0")+":"+
- String(seconds%60).padStart(2,"0");
- $("progress").style.width=((total-seconds)/total*100)+"%";
-}
-function tick(){
- const left=Math.max(0,Math.ceil((end-Date.now())/1000));
- renderTime(left);
- if(left===0)finish("Completed");
-}
-$("sessionForm").addEventListener("submit",e=>{
- e.preventDefault();
- if(interval){log("A session is already active.");return;}
- current={uid:$("uid").value,nickname:$("nickname").value};
- total=Number($("duration").value);
- end=Date.now()+total*1000;
- $("status").textContent="ACTIVE";
- $("player").textContent=current.uid;
- $("sessionStatus").textContent="Simulation running...";
- log("Demo session started.");
- renderTime(total);
- interval=setInterval(tick,250);
-});
-function finish(result){
- if(!interval)return;
- clearInterval(interval);
- interval=null;
- sessions.unshift({...current,date:new Date().toLocaleString(),result});
- sessions=sessions.slice(0,100);
+
+function startSession(uid){
+ session={
+ uid:uid,
+ start:Date.now(),
+ end:Date.now()+DURATION
+ };
  save();
- current=null;
+ $("result").textContent="";
+ log("New fictional session created.");
+ tick();
+}
+
+$("form").addEventListener("submit",function(e){
+ e.preventDefault();
+ if(session){
+ log("An existing session is active.");
+ return;
+ }
+ const uid=$("uid").value.trim();
+ if(!uid)return;
+ startSession(uid);
+});
+
+function tick(){
+ $("start").disabled=!!session;
+ $("cancel").disabled=!session;
+
+ if(!session){
  $("status").textContent="READY";
  $("player").textContent="None";
- $("sessionStatus").textContent=result;
- log("Session "+result.toLowerCase()+".");
- update();
-}
-function stopSession(){finish("Stopped");}
-function clearHistory(){
- if(confirm("Clear all saved session history?")){
- sessions=[];save();update();log("History cleared.");
+ $("timer").textContent="24:00:00";
+ $("bar").style.width="0%";
+ return;
+ }
+
+ const now=Date.now();
+ const remaining=Math.max(0,session.end-now);
+ const seconds=Math.ceil(remaining/1000);
+
+ $("status").textContent="ACTIVE";
+ $("player").textContent=session.uid;
+
+ $("timer").textContent=[
+ Math.floor(seconds/3600),
+ Math.floor(seconds%3600/60),
+ seconds%60
+ ].map(n=>String(n).padStart(2,"0")).join(":");
+
+ $("bar").style.width=
+ Math.min(100,(1-remaining/DURATION)*100)+"%";
+
+ $("message").textContent="Session in progress...";
+
+ if(remaining<=0){
+ completeSession();
  }
 }
-function theme(color){
- document.documentElement.style.setProperty("--accent",color);
- try{localStorage.setItem("dt_theme",color);}catch(e){}
+
+function completeSession(){
+ const uid=session.uid;
+
+ history.unshift({
+ uid:uid,
+ date:new Date().toLocaleString(),
+ status:"Completed"
+ });
+
+ history=history.slice(0,100);
+ session=null;
+ save();
+ updateHistory();
+
+ $("message").textContent="Session completed.";
+
+ $("result").textContent=
+ "FICTIONAL RESULT\n"+
+ "Email: player@example.invalid\n"+
+ "Password: NOT-A-REAL-PASSWORD\n"+
+ "This result cannot access any account.";
+
+ log("Session completed.");
+ tick();
 }
-const canvas=$("matrix"),ctx=canvas.getContext("2d");
+
+function cancelSession(){
+ if(!session)return;
+
+ if(confirm("Cancel this session?")){
+ session=null;
+ save();
+ $("message").textContent="Session cancelled.";
+ $("result").textContent="";
+ log("Session cancelled.");
+ tick();
+ }
+}
+
+function clearHistory(){
+ if(confirm("Clear session history?")){
+ history=[];
+ save();
+ updateHistory();
+ log("History cleared.");
+ }
+}
+
+function clearLogs(){
+ $("logs").textContent="";
+}
+
+const canvas=$("matrix");
+const ctx=canvas.getContext("2d");
 let drops=[];
+
 function resize(){
- canvas.width=innerWidth;canvas.height=innerHeight;
- drops=Array.from({length:Math.ceil(innerWidth/18)},
- ()=>Math.random()*innerHeight/18);
+ canvas.width=innerWidth;
+ canvas.height=innerHeight;
+ drops=Array(Math.ceil(innerWidth/18)).fill(0);
 }
+
 window.addEventListener("resize",resize);
 resize();
+
 function toggleMatrix(){
  matrixOn=!matrixOn;
  canvas.style.display=matrixOn?"block":"none";
 }
+
 setInterval(()=>{
  if(!matrixOn)return;
- ctx.fillStyle="rgba(0,0,0,.12)";
+
+ ctx.fillStyle="rgba(5,5,5,.15)";
  ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.fillStyle=getComputedStyle(document.documentElement)
- .getPropertyValue("--accent");
+
  ctx.font="16px monospace";
+
  drops.forEach((y,i)=>{
+ ctx.fillStyle=["#00ff41","#ff2020"][i%2];
  ctx.fillText(Math.random()>.5?"1":"0",i*18,y*18);
- if(y*18>canvas.height&&Math.random()>.97)drops[i]=0;
+
+ if(y*18>canvas.height&&Math.random()>.97){
+ drops[i]=0;
+ }
  drops[i]++;
  });
 },80);
-try{theme(localStorage.getItem("dt_theme")||"#00ff88");}catch(e){}
-update();
-log("Dark Terminal V2 initialized.");
-log("System ready.");
+
+updateHistory();
+tick();
+setInterval(tick,1000);
+
+log("DARK TERMINAL V3.1 INITIALIZED");
+log("SYSTEM READY");
 </script>
 </body>
 </html>
