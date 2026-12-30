@@ -1,1 +1,163 @@
+function updateHistory(){
+ $("count").textContent=history.length;
+ $("historyList").textContent=history.length?
+ history.map(x=>x.date+" | UID: "+x.uid+" | "+x.status).join("\n"):
+ "No session history available.";
+}
 
+function startSession(uid){
+ session={
+ uid:uid,
+ start:Date.now(),
+ end:Date.now()+DURATION
+ };
+ save();
+ $("result").textContent="";
+ log("New fictional session created.");
+ tick();
+}
+
+$("form").addEventListener("submit",function(e){
+ e.preventDefault();
+ if(session){
+ log("An existing session is active.");
+ return;
+ }
+ const uid=$("uid").value.trim();
+ if(!uid)return;
+ startSession(uid);
+});
+
+function tick(){
+ $("start").disabled=!!session;
+ $("cancel").disabled=!session;
+
+ if(!session){
+ $("status").textContent="READY";
+ $("player").textContent="None";
+ $("timer").textContent="24:00:00";
+ $("bar").style.width="0%";
+ return;
+ }
+
+ const now=Date.now();
+ const remaining=Math.max(0,session.end-now);
+ const seconds=Math.ceil(remaining/1000);
+
+ $("status").textContent="ACTIVE";
+ $("player").textContent=session.uid;
+
+ $("timer").textContent=[
+ Math.floor(seconds/3600),
+ Math.floor(seconds%3600/60),
+ seconds%60
+ ].map(n=>String(n).padStart(2,"0")).join(":");
+
+ $("bar").style.width=
+ Math.min(100,(1-remaining/DURATION)*100)+"%";
+
+ $("message").textContent="Session in progress...";
+
+ if(remaining<=0){
+ completeSession();
+ }
+}
+
+function completeSession(){
+ const uid=session.uid;
+
+ history.unshift({
+ uid:uid,
+ date:new Date().toLocaleString(),
+ status:"Completed"
+ });
+
+ history=history.slice(0,100);
+ session=null;
+ save();
+ updateHistory();
+
+ $("message").textContent="Session completed.";
+
+ $("result").textContent=
+ "FICTIONAL RESULT\n"+
+ "Email: player@example.invalid\n"+
+ "Password: NOT-A-REAL-PASSWORD\n"+
+ "This result cannot access any account.";
+
+ log("Session completed.");
+ tick();
+}
+
+function cancelSession(){
+ if(!session)return;
+
+ if(confirm("Cancel this session?")){
+ session=null;
+ save();
+ $("message").textContent="Session cancelled.";
+ $("result").textContent="";
+ log("Session cancelled.");
+ tick();
+ }
+}
+
+function clearHistory(){
+ if(confirm("Clear session history?")){
+ history=[];
+ save();
+ updateHistory();
+ log("History cleared.");
+ }
+}
+
+function clearLogs(){
+ $("logs").textContent="";
+}
+
+const canvas=$("matrix");
+const ctx=canvas.getContext("2d");
+let drops=[];
+
+function resize(){
+ canvas.width=innerWidth;
+ canvas.height=innerHeight;
+ drops=Array(Math.ceil(innerWidth/18)).fill(0);
+}
+
+window.addEventListener("resize",resize);
+resize();
+
+function toggleMatrix(){
+ matrixOn=!matrixOn;
+ canvas.style.display=matrixOn?"block":"none";
+}
+
+setInterval(()=>{
+ if(!matrixOn)return;
+
+ ctx.fillStyle="rgba(5,5,5,.15)";
+ ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ ctx.font="16px monospace";
+
+ drops.forEach((y,i)=>{
+ ctx.fillStyle=["#00ff41","#ff2020"][i%2];
+ ctx.fillText(Math.random()>.5?"1":"0",i*18,y*18);
+
+ if(y*18>canvas.height&&Math.random()>.97){
+ drops[i]=0;
+ }
+ drops[i]++;
+ });
+},80);
+
+updateHistory();
+tick();
+setInterval(tick,1000);
+
+log("DARK TERMINAL V3.1 INITIALIZED");
+log("SYSTEM READY");
+</script>
+</body>
+ </html>
